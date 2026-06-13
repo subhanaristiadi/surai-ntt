@@ -1,0 +1,135 @@
+{
+  "project": {
+    "name": "SURAI-NTT",
+    "description": "Survei dan Analisis Kebutuhan Literasi AI untuk masyarakat dan UMKM di Provinsi NTT",
+    "target_audience": "Masyarakat umum NTT, pelaku UMKM, dan stakeholder pemerintah daerah."
+  },
+  "theme": "light",
+  "archetype": "1_organic_and_earthy",
+  "design_philosophy": "Professional government survey application. Clean, accessible, trustworthy, with warm NTT cultural accents (terracotta/earth tones). Follows INA Digital Edu principles: simple language, high contrast, mobile-first, and progressive disclosure for forms.",
+  "colors": {
+    "background": "#FAFAFA",
+    "surface": "#FFFFFF",
+    "primary": {
+      "DEFAULT": "#0F4C81",
+      "hover": "#0B3960",
+      "foreground": "#FFFFFF",
+      "description": "Government Blue for trust and clarity"
+    },
+    "secondary": {
+      "DEFAULT": "#C84B31",
+      "hover": "#A63D26",
+      "foreground": "#FFFFFF",
+      "description": "Terracotta Orange representing Tenun Ikat / NTT Earth"
+    },
+    "text": {
+      "heading": "#111827",
+      "body": "#374151",
+      "muted": "#6B7280"
+    },
+    "border": "#E5E7EB",
+    "status": {
+      "success": "#059669",
+      "warning": "#D97706",
+      "error": "#DC2626",
+      "info": "#2563EB"
+    },
+    "charts": [
+      "#0F4C81",
+      "#C84B31",
+      "#2E86AB",
+      "#F18F01",
+      "#5B8A72",
+      "#8E44AD"
+    ]
+  },
+  "typography": {
+    "heading_font": "Outfit",
+    "body_font": "IBM Plex Sans",
+    "scale": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl tracking-tight font-bold",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl tracking-tight font-semibold",
+      "h3": "text-xl sm:text-2xl font-medium",
+      "body": "text-base leading-relaxed",
+      "small": "text-sm",
+      "overline": "text-xs uppercase tracking-[0.2em] font-semibold"
+    }
+  },
+  "layout_spacing": {
+    "container": "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8",
+    "section_padding": "py-16 sm:py-24",
+    "generous_spacing": "Use p-6, p-8, or p-12 for containers to ensure breathing room",
+    "grid_bento": "grid-cols-1 md:grid-cols-8 lg:grid-cols-12 gap-8",
+    "grid_dashboard": "grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6",
+    "alignment": "Left-align forms and dense content. Center-align hero headings only."
+  },
+  "components": {
+    "button": "Rounded-md (8px). Primary CTA uses Solid Primary color. Secondary uses outline or solid Secondary color. Hover states must have increased contrast and slight lift (-translate-y-1).",
+    "card": "Solid background #FFFFFF. Subtle 1px border border-gray-200. No heavy shadows by default, add shadow-sm on hover.",
+    "inputs": "Shadcn customized. Generous padding (p-3), strict focus states (ring-2 ring-primary/50). Never use native HTML selects, use Shadcn Select.",
+    "tables": "Clean, left-aligned columns, ample row padding. Clear border-b between rows."
+  },
+  "animations": {
+    "hover": "transition-all duration-200 ease-in-out",
+    "forms": "Smooth slide/fade between multi-step form views to prevent user disorientation",
+    "accessibility": "Must respect prefers-reduced-motion. Add aria-hidden to decorative elements."
+  },
+  "media": {
+    "hero_landscape": "https://images.unsplash.com/photo-1707468975557-18997a6fdf98?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzB8MHwxfHNlYXJjaHwyfHxsYWJ1YW4lMjBiYWpvJTIwbGFuZHNjYXBlfGVufDB8fHx8MTc4MTM2NzM3NXww&ixlib=rb-4.1.0&q=85",
+    "survey_umkm": "https://images.pexels.com/photos/37682130/pexels-photo-37682130.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+    "survey_umum": "https://images.unsplash.com/photo-1521942011370-ea5ba7be90f1?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1MDV8MHwxfHNlYXJjaHwxfHxhc2lhbiUyMHBlcnNvbiUyMHVzaW5nJTIwc21hcnRwaG9uZXxlbnwwfHx8fDE3ODEzNjczNzV8MA&ixlib=rb-4.1.0&q=85",
+    "instructions": "Do not use placeholder image URLs. Use these exact media links."
+  },
+  "pages": {
+    "landing": {
+      "design": "Bento grid or asymmetrical layout. Hero section must overlay text on the landscape image safely (use bg-black/40 overlay). Two clear CTAs.",
+      "content": [
+        "Penjelasan SURAI-NTT",
+        "Tombol Survei Umum",
+        "Tombol Survei UMKM",
+        "Manfaat AI"
+      ]
+    },
+    "survey_forms": {
+      "design": "Cardless or single large flat card in center. Progressive disclosure (multi-step). Clear progress indicator.",
+      "umum_steps": [
+        "Demografi",
+        "Kesadaran AI",
+        "Hambatan & Minat"
+      ],
+      "umkm_steps": [
+        "Data Usaha",
+        "Kebutuhan AI Bisnis"
+      ]
+    },
+    "dashboard": {
+      "design": "Control Room Grid. Dense but breathable. Use Shadcn Charts (Recharts).",
+      "widgets": [
+        "Total Responden",
+        "Tingkat Penggunaan (Pie)",
+        "Topik Prioritas (Bar)",
+        "Hambatan Utama",
+        "Demografi Segmentasi"
+      ]
+    },
+    "admin_panel": {
+      "design": "Technical, flat, table-centric.",
+      "features": [
+        "CRUD Pertanyaan",
+        "Daftar Responden",
+        "Export CSV"
+      ]
+    }
+  },
+  "testing": {
+    "requirements": "ALL interactive and key informational elements MUST include a 'data-testid' attribute using kebab-case role-based naming (e.g., data-testid='submit-survey-btn', data-testid='export-csv-btn')."
+  },
+  "instructions_to_main_agent": [
+    "Install Google Fonts 'Outfit' and 'IBM Plex Sans' in index.css.",
+    "Use standard lucide-react for icons.",
+    "Build the dashboard and admin panel as public routes (no auth) per user request.",
+    "Use Shadcn UI components but customize the styling to match the colors and spacing defined here.",
+    "Ensure the application is fully in Bahasa Indonesia.",
+    "Do NOT use 'Inter', 'Roboto', 'Open Sans', 'Lato', or 'Syne' for headings."
+  ]
+}
