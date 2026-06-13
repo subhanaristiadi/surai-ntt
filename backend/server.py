@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Query, Depends, Request, Response, Cookie
+from fastapi import FastAPI, APIRouter, HTTPException, Query, Depends, Request, Response
 from fastapi.responses import StreamingResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -8,9 +8,10 @@ import io
 import csv
 import logging
 import uuid
-import httpx
+import bcrypt
+import jwt as pyjwt
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, EmailStr
 from typing import List, Optional, Dict, Any, Literal
 from datetime import datetime, timezone, timedelta
 
@@ -23,7 +24,11 @@ mongo_url = os.environ["MONGO_URL"]
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ["DB_NAME"]]
 
-ADMIN_EMAILS = {e.strip().lower() for e in os.environ.get("ADMIN_EMAILS", "").split(",") if e.strip()}
+ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@surai-ntt.id").strip().lower()
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
+JWT_SECRET = os.environ.get("JWT_SECRET", "")
+JWT_ALGORITHM = "HS256"
+JWT_EXPIRES_HOURS = 24 * 7  # 7 days
 
 app = FastAPI(title="SURAI-NTT API")
 api_router = APIRouter(prefix="/api")
@@ -92,8 +97,12 @@ class User(BaseModel):
     user_id: str
     email: str
     name: str
-    picture: Optional[str] = ""
     role: str = "user"  # "admin" or "user"
+
+
+class LoginPayload(BaseModel):
+    email: str
+    password: str
 
 
 # ------------------------ HELPERS ------------------------
@@ -102,38 +111,49 @@ def _strip_id(doc: dict) -> dict:
     return doc
 
 
-def _is_admin_email(email: str) -> bool:
-    if not ADMIN_EMAILS:
+def _hash_password(plain: str) -> str:
+    return bcrypt.hashpw(plain.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+
+
+def _verify_password(plain: str, hashed: str) -> bool:
+    try:
+        return bcrypt.checkpw(plain.encode("utf-8"), hashed.encode("utf-8"))
+    except Exception:
         return False
-    return (email or "").lower() in ADMIN_EMAILS
 
 
-async def get_current_user(
-    request: Request,
-    session_token: Optional[str] = Cookie(default=None),
-) -> Optional[User]:
-    """Read session_token from cookie OR Authorization: Bearer header."""
-    token = session_token
+def _create_access_token(user_id: str, email: str, role: str) -> str:
+    payload = {
+        "sub": user_id,
+        "email": email,
+        "role": role,
+        "exp": datetime.now(timezone.utc) + timedelta(hours=JWT_EXPIRES_HOURS),
+        "iat": datetime.now(timezone.utc),
+        "type": "access",
+    }
+    return pyjwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+
+async def get_current_user(request: Request) -> Optional[User]:
+    """Read JWT from access_token cookie OR Authorization: Bearer header."""
+    token = request.cookies.get("access_token")
     if not token:
         auth = request.headers.get("Authorization") or request.headers.get("authorization")
         if auth and auth.lower().startswith("bearer "):
             token = auth.split(None, 1)[1].strip()
     if not token:
         return None
-    sess = await db.user_sessions.find_one({"session_token": token}, {"_id": 0})
-    if not sess:
+    try:
+        payload = pyjwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+    except pyjwt.PyJWTError:
         return None
-    expires_at = sess.get("expires_at")
-    if isinstance(expires_at, str):
-        expires_at = datetime.fromisoformat(expires_at)
-    if expires_at and expires_at.tzinfo is None:
-        expires_at = expires_at.replace(tzinfo=timezone.utc)
-    if expires_at and expires_at < datetime.now(timezone.utc):
+    user_id = payload.get("sub")
+    if not user_id:
         return None
-    user_doc = await db.users.find_one({"user_id": sess["user_id"]}, {"_id": 0})
+    user_doc = await db.users.find_one({"user_id": user_id}, {"_id": 0, "password_hash": 0})
     if not user_doc:
         return None
-    return User(**{k: user_doc.get(k) for k in ["user_id", "email", "name", "picture", "role"]})
+    return User(**{k: user_doc.get(k) for k in ["user_id", "email", "name", "role"]})
 
 
 async def require_admin(user: Optional[User] = Depends(get_current_user)) -> User:
@@ -142,6 +162,35 @@ async def require_admin(user: Optional[User] = Depends(get_current_user)) -> Use
     if user.role != "admin":
         raise HTTPException(status_code=403, detail="Akses ditolak — bukan admin")
     return user
+
+
+async def _seed_admin():
+    """Idempotent admin seeding from env."""
+    if not ADMIN_EMAIL or not ADMIN_PASSWORD:
+        logger.warning("ADMIN_EMAIL or ADMIN_PASSWORD missing — skipping admin seed")
+        return
+    existing = await db.users.find_one({"email": ADMIN_EMAIL})
+    if existing is None:
+        user_id = f"user_{uuid.uuid4().hex[:12]}"
+        await db.users.insert_one({
+            "user_id": user_id,
+            "email": ADMIN_EMAIL,
+            "name": "Admin SURAI-NTT",
+            "role": "admin",
+            "password_hash": _hash_password(ADMIN_PASSWORD),
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        })
+        logger.info("Seeded admin user: %s", ADMIN_EMAIL)
+    else:
+        # Refresh password if env changed; ensure role=admin
+        updates = {}
+        if existing.get("role") != "admin":
+            updates["role"] = "admin"
+        if not _verify_password(ADMIN_PASSWORD, existing.get("password_hash", "")):
+            updates["password_hash"] = _hash_password(ADMIN_PASSWORD)
+        if updates:
+            await db.users.update_one({"email": ADMIN_EMAIL}, {"$set": updates})
+            logger.info("Admin %s synced from env (%s)", ADMIN_EMAIL, list(updates.keys()))
 
 
 async def _seed_questions_if_empty():
