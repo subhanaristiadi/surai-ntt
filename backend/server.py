@@ -274,6 +274,34 @@ MODULE_CATALOG = {
         "durasi": "20 JP", "target": "UMKM, bendahara", "level": "Menengah",
         "format": "Tatap muka", "deliverable": "Pembukuan otomatis 1 bulan",
         "kurikulum": ["Pencatatan AI-assisted", "Invoice otomatis", "Laporan laba-rugi", "Pajak UMKM dasar"]},
+    "Pengenalan Dasar AI untuk Dunia Usaha": {
+        "durasi": "16 JP (2 hari)", "target": "Pemilik & pimpinan usaha", "level": "Pemula",
+        "format": "Tatap muka / Hybrid", "deliverable": "Peta peluang AI untuk usaha",
+        "kurikulum": ["Konsep AI & ML", "Studi kasus bisnis", "ROI investasi AI", "Roadmap adopsi"]},
+    "AI untuk Pemasaran Digital dan Konten": {
+        "durasi": "20 JP (2.5 hari)", "target": "Marketing, content creator", "level": "Praktis",
+        "format": "Tatap muka / Hybrid", "deliverable": "30 hari kalender konten + iklan",
+        "kurikulum": ["Copywriting AI", "Canva Magic & visual", "Iklan AI-optimized", "Analitik kampanye"]},
+    "AI untuk Analisis Data dan Business Intelligence": {
+        "durasi": "24 JP (3 hari)", "target": "Analis, manajer", "level": "Menengah",
+        "format": "Hybrid", "deliverable": "1 dashboard BI operasional",
+        "kurikulum": ["Spreadsheet + AI", "Code interpreter", "Visualisasi data", "Insight bisnis"]},
+    "AI untuk Otomatisasi Proses Bisnis": {
+        "durasi": "24 JP (3 hari)", "target": "Operasional, manajer", "level": "Menengah",
+        "format": "Hybrid", "deliverable": "2 workflow otomatis",
+        "kurikulum": ["Identifikasi proses repetitif", "Tools otomasi AI", "Integrasi data", "Monitoring"]},
+    "AI untuk Customer Service dan Chatbot": {
+        "durasi": "20 JP (2.5 hari)", "target": "Tim layanan pelanggan", "level": "Menengah",
+        "format": "Hybrid", "deliverable": "1 chatbot WA aktif + SOP",
+        "kurikulum": ["Meta AI for Business", "Knowledge base", "Eskalasi ke manusia", "Evaluasi kepuasan"]},
+    "Etika dan Risiko Penggunaan AI di Perusahaan": {
+        "durasi": "8 JP (1 hari)", "target": "Pimpinan, manajer", "level": "Pemula",
+        "format": "Webinar / Tatap muka", "deliverable": "Draft kebijakan AI internal",
+        "kurikulum": ["Bias & halusinasi", "Privasi data pelanggan", "Hak cipta", "UU PDP & kepatuhan"]},
+    "AI untuk Manajemen dan Pengambilan Keputusan": {
+        "durasi": "16 JP (2 hari)", "target": "Pimpinan, direktur", "level": "Menengah",
+        "format": "Tatap muka", "deliverable": "Framework keputusan AI-assisted",
+        "kurikulum": ["Decision intelligence", "Skenario & forecasting", "Risk analysis AI", "Studi kasus"]},
 }
 
 
