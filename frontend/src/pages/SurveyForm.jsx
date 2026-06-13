@@ -21,12 +21,12 @@ import { fetchQuestions, submitResponse } from "../lib/api";
 const SURVEY_META = {
   umum: {
     title: "Survei Literasi AI — Masyarakat Umum",
-    subtitle: "Bantu kami memetakan kebutuhan literasi AI Anda dalam 3 langkah singkat.",
+    subtitle: "Bantu kami memetakan kebutuhan literasi AI Anda. Partisipasi sukarela, data dijaga kerahasiaannya.",
     accent: "primary",
   },
   umkm: {
     title: "Survei Literasi AI — UMKM & Industri",
-    subtitle: "Masukan Anda akan membentuk program pelatihan AI untuk pelaku usaha NTT.",
+    subtitle: "Masukan Anda akan membentuk program pelatihan AI untuk pelaku usaha NTT. Partisipasi sukarela, data rahasia.",
     accent: "secondary",
   },
 };
@@ -76,14 +76,23 @@ export default function SurveyForm() {
   const validateStep = () => {
     if (!currentStep) return false;
     for (const q of currentStep.questions) {
-      if (!q.required) continue;
       const v = answers[q.key];
-      if (v === undefined || v === null || v === "") {
-        toast.error(`Mohon isi: ${q.label}`);
-        return false;
+      if (q.required) {
+        if (v === undefined || v === null || v === "") {
+          toast.error(`Mohon isi: ${q.label}`);
+          return false;
+        }
+        if (Array.isArray(v) && v.length === 0) {
+          toast.error(`Mohon pilih minimal satu opsi: ${q.label}`);
+          return false;
+        }
+        if (q.input_type === "consent" && v !== true) {
+          toast.error("Mohon centang persetujuan untuk melanjutkan");
+          return false;
+        }
       }
-      if (Array.isArray(v) && v.length === 0) {
-        toast.error(`Mohon pilih minimal satu opsi: ${q.label}`);
+      if (q.max_select && Array.isArray(v) && v.length > q.max_select) {
+        toast.error(`Maksimal ${q.max_select} pilihan untuk: ${q.label}`);
         return false;
       }
     }
@@ -190,7 +199,7 @@ export default function SurveyForm() {
 }
 
 function QuestionField({ question, value, onChange }) {
-  const { input_type, label, options = [], required, key } = question;
+  const { input_type, label, options = [], required, key, max_select } = question;
   const testid = `q-${key}`;
 
   return (
@@ -199,6 +208,44 @@ function QuestionField({ question, value, onChange }) {
         {label}
         {required && <span className="text-secondary ml-1">*</span>}
       </Label>
+
+      {input_type === "consent" && (
+        <label
+          className={`mt-3 flex items-start gap-3 px-4 py-3 rounded-lg border cursor-pointer transition-colors ${
+            value === true ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"
+          }`}
+          data-testid={`${testid}-consent`}
+        >
+          <Checkbox checked={value === true} onCheckedChange={(c) => onChange(c === true)} />
+          <span className="text-sm leading-snug">{options[0] || "Ya, saya setuju"}</span>
+        </label>
+      )}
+
+      {input_type === "scale" && (
+        <div className="mt-3" data-testid={`${testid}-scale`}>
+          <div className="flex flex-wrap gap-2">
+            {options.map((opt) => (
+              <button
+                type="button"
+                key={opt}
+                onClick={() => onChange(opt)}
+                data-testid={`${testid}-scale-${opt}`}
+                className={`min-w-[44px] h-11 px-3 rounded-md border text-sm font-semibold transition-all ${
+                  value === opt
+                    ? "border-primary bg-primary text-primary-foreground shadow-sm -translate-y-0.5"
+                    : "border-border bg-white text-foreground hover:border-primary/40"
+                }`}
+              >
+                {opt}
+              </button>
+            ))}
+          </div>
+          <div className="flex justify-between text-[11px] text-muted-foreground mt-2 px-1">
+            <span>{options.length === 5 ? "Sangat rendah" : "Tidak bergantung"}</span>
+            <span>{options.length === 5 ? "Sangat tinggi" : "Sangat tinggi"}</span>
+          </div>
+        </div>
+      )}
 
       {input_type === "text" && (
         <Input
@@ -251,29 +298,42 @@ function QuestionField({ question, value, onChange }) {
       )}
 
       {input_type === "checkbox" && (
-        <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {options.map((opt) => {
-            const arr = Array.isArray(value) ? value : [];
-            const checked = arr.includes(opt);
-            return (
-              <label
-                key={opt}
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg border cursor-pointer transition-colors ${
-                  checked ? "border-secondary bg-secondary/5" : "border-border hover:border-secondary/40"
-                }`}
-                data-testid={`${testid}-checkbox-${opt.slice(0, 24).replace(/\s/g, "-")}`}
-              >
-                <Checkbox
-                  checked={checked}
-                  onCheckedChange={(c) => {
-                    if (c) onChange([...arr, opt]);
-                    else onChange(arr.filter((x) => x !== opt));
-                  }}
-                />
-                <span className="text-sm leading-snug">{opt}</span>
-              </label>
-            );
-          })}
+        <div className="mt-3">
+          {max_select && (
+            <div className="text-xs text-muted-foreground mb-2">
+              Maksimal {max_select} pilihan ({Array.isArray(value) ? value.length : 0}/{max_select})
+            </div>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {options.map((opt) => {
+              const arr = Array.isArray(value) ? value : [];
+              const checked = arr.includes(opt);
+              const atLimit = max_select && arr.length >= max_select && !checked;
+              return (
+                <label
+                  key={opt}
+                  className={`flex items-center gap-3 px-4 py-3 rounded-lg border cursor-pointer transition-colors ${
+                    checked
+                      ? "border-secondary bg-secondary/5"
+                      : atLimit
+                      ? "border-border opacity-50 cursor-not-allowed"
+                      : "border-border hover:border-secondary/40"
+                  }`}
+                  data-testid={`${testid}-checkbox-${opt.slice(0, 24).replace(/\s/g, "-")}`}
+                >
+                  <Checkbox
+                    checked={checked}
+                    disabled={atLimit}
+                    onCheckedChange={(c) => {
+                      if (c) onChange([...arr, opt]);
+                      else onChange(arr.filter((x) => x !== opt));
+                    }}
+                  />
+                  <span className="text-sm leading-snug">{opt}</span>
+                </label>
+              );
+            })}
+          </div>
         </div>
       )}
 

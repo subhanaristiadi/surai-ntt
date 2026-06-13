@@ -130,7 +130,7 @@ export default function Landing() {
               </div>
               <div className="p-6">
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  3 langkah singkat (±4 menit). Cocok untuk pelajar, mahasiswa, pekerja, ASN,
+                  5 langkah singkat (±5 menit). Cocok untuk pelajar, mahasiswa, pekerja, ASN,
                   ibu rumah tangga, dan masyarakat umum.
                 </p>
                 <div className="mt-4 inline-flex items-center text-primary font-medium text-sm group-hover:gap-2 gap-1 transition-all">
@@ -154,7 +154,7 @@ export default function Landing() {
               </div>
               <div className="p-6">
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  2 langkah (±5 menit). Bagi pemilik usaha kuliner, fashion/tenun, pertanian,
+                  6 langkah (±6 menit). Bagi pemilik usaha kuliner, fashion/tenun, pertanian,
                   perikanan, kerajinan, jasa, dan pariwisata di NTT.
                 </p>
                 <div className="mt-4 inline-flex items-center text-secondary font-medium text-sm group-hover:gap-2 gap-1 transition-all">

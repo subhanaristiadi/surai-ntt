@@ -129,41 +129,53 @@ export default function Dashboard() {
           </TabsList>
 
           <TabsContent value="umum" className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <ChartCard title="Kesadaran tentang AI" subtitle="Apakah pernah mendengar AI" testid="chart-pernah-dengar">
-              <PieBlock data={data.umum.pernah_dengar_ai} />
+            <ChartCard title="Pemahaman tentang AI (Skala 1–5)" testid="chart-pemahaman">
+              <BarBlock data={data.umum.pemahaman_ai} color="#0F4C81" />
             </ChartCard>
-            <ChartCard title="Frekuensi Penggunaan AI" testid="chart-frekuensi">
-              <PieBlock data={data.umum.frekuensi} />
+            <ChartCard title="Tingkat Ketergantungan terhadap AI (Skala 1–10)" testid="chart-ketergantungan">
+              <BarBlock data={data.umum.ketergantungan} color="#C84B31" />
             </ChartCard>
-            <ChartCard title="Tools AI yang Digunakan" testid="chart-tools">
+            <ChartCard title="Tools AI yang Pernah Digunakan" testid="chart-tools">
               <BarBlock data={data.umum.tools_digunakan} color="#0F4C81" />
             </ChartCard>
-            <ChartCard title="Topik AI Prioritas untuk Dipelajari" subtitle="Dasar rekomendasi kurikulum" testid="chart-topik">
+            <ChartCard title="Frekuensi Penggunaan Tools AI" testid="chart-frekuensi-tools">
+              <PieBlock data={data.umum.frekuensi_tools} />
+            </ChartCard>
+            <ChartCard title="Frekuensi AI dalam Kehidupan Sehari-hari" testid="chart-frekuensi-harian">
+              <PieBlock data={data.umum.frekuensi_harian} />
+            </ChartCard>
+            <ChartCard title="Tujuan Utama Menggunakan AI" testid="chart-tujuan">
+              <BarBlock data={data.umum.tujuan_ai} color="#2E86AB" />
+            </ChartCard>
+            <ChartCard title="Topik Literasi AI Prioritas" subtitle="Dasar rekomendasi kurikulum" testid="chart-topik">
               <BarBlock data={data.umum.topik_prioritas} color="#C84B31" />
             </ChartCard>
             <ChartCard title="Hambatan Belajar AI" testid="chart-hambatan">
               <BarBlock data={data.umum.hambatan} color="#F18F01" />
             </ChartCard>
-            <ChartCard title="Persepsi Manfaat AI" testid="chart-persepsi">
-              <PieBlock data={data.umum.persepsi_manfaat} />
+            <ChartCard title="Minat Ikut Pelatihan AI UPTD (1–5)" testid="chart-minat">
+              <BarBlock data={data.umum.minat_pelatihan} color="#5B8A72" />
             </ChartCard>
-            <ChartCard title="Distribusi Profesi" testid="chart-profesi">
-              <BarBlock data={data.umum.profesi} color="#2E86AB" />
+            <ChartCard title="Format Pelatihan Disukai" testid="chart-format">
+              <PieBlock data={data.umum.format_pelatihan} />
             </ChartCard>
-            <ChartCard title="Distribusi Kelompok Usia" testid="chart-usia">
+            <ChartCard title="Waktu Pelatihan yang Sesuai" testid="chart-waktu">
+              <PieBlock data={data.umum.waktu_pelatihan} />
+            </ChartCard>
+            <ChartCard title="Pekerjaan / Status Responden" testid="chart-pekerjaan">
+              <BarBlock data={data.umum.pekerjaan} color="#8E44AD" />
+            </ChartCard>
+            <ChartCard title="Distribusi Usia" testid="chart-usia">
               <BarBlock data={data.umum.usia} color="#5B8A72" />
             </ChartCard>
             <ChartCard title="Pendidikan Terakhir" testid="chart-pendidikan">
-              <BarBlock data={data.umum.pendidikan} color="#8E44AD" />
+              <BarBlock data={data.umum.pendidikan} color="#0F4C81" />
             </ChartCard>
             <ChartCard title="Sebaran Kabupaten/Kota" testid="chart-kabupaten">
-              <BarBlock data={data.umum.kabupaten} color="#0F4C81" />
+              <BarBlock data={data.umum.kabupaten} color="#2E86AB" />
             </ChartCard>
-            <ChartCard title="Metode Pelatihan Disukai" testid="chart-metode">
-              <PieBlock data={data.umum.metode_belajar} />
-            </ChartCard>
-            <ChartCard title="Minat Belajar AI" testid="chart-minat">
-              <PieBlock data={data.umum.minat_belajar} />
+            <ChartCard title="Pernah Ikut Pelatihan UPTD?" testid="chart-pernah-pelatihan">
+              <PieBlock data={data.umum.pernah_pelatihan} />
             </ChartCard>
           </TabsContent>
 
@@ -171,10 +183,22 @@ export default function Dashboard() {
             <ChartCard title="Sektor Usaha" testid="chart-sektor">
               <BarBlock data={data.umkm.sektor} color="#C84B31" />
             </ChartCard>
-            <ChartCard title="Adopsi AI di UMKM" testid="chart-adopsi-ai">
-              <PieBlock data={data.umkm.sudah_pakai_ai} />
+            <ChartCard title="Skala Usaha" testid="chart-skala">
+              <PieBlock data={data.umkm.skala_usaha} />
             </ChartCard>
-            <ChartCard title="Topik Pelatihan AI yang Dibutuhkan" testid="chart-topik-umkm">
+            <ChartCard title="Adopsi AI di UMKM" testid="chart-adopsi-ai">
+              <PieBlock data={data.umkm.pernah_pakai_ai} />
+            </ChartCard>
+            <ChartCard title="Frekuensi Penggunaan AI di Usaha" testid="chart-frek-ai-usaha">
+              <PieBlock data={data.umkm.frekuensi_ai_usaha} />
+            </ChartCard>
+            <ChartCard title="Ketergantungan Usaha terhadap AI (1–10)" testid="chart-ketergantungan-umkm">
+              <BarBlock data={data.umkm.ketergantungan_usaha} color="#C84B31" />
+            </ChartCard>
+            <ChartCard title="Tools Digital yang Digunakan" testid="chart-tools-digital">
+              <BarBlock data={data.umkm.tools_digital} color="#2E86AB" />
+            </ChartCard>
+            <ChartCard title="Topik Pelatihan AI Dibutuhkan" testid="chart-topik-umkm">
               <BarBlock data={data.umkm.topik_pelatihan_umkm} color="#0F4C81" />
             </ChartCard>
             <ChartCard title="Aspek Bisnis yang Ingin Dibantu AI" testid="chart-aspek">
@@ -183,17 +207,17 @@ export default function Dashboard() {
             <ChartCard title="Hambatan Adopsi AI" testid="chart-hambatan-umkm">
               <BarBlock data={data.umkm.hambatan_umkm} color="#5B8A72" />
             </ChartCard>
-            <ChartCard title="Kesediaan Investasi Pelatihan" testid="chart-anggaran">
-              <PieBlock data={data.umkm.anggaran} />
+            <ChartCard title="Minat Ikut Pelatihan Gratis (1–5)" testid="chart-minat-umkm">
+              <BarBlock data={data.umkm.minat_pelatihan_umkm} color="#8E44AD" />
             </ChartCard>
-            <ChartCard title="Status Online Usaha" testid="chart-online">
-              <PieBlock data={data.umkm.sudah_online} />
+            <ChartCard title="Format Pelatihan Disukai" testid="chart-format-umkm">
+              <PieBlock data={data.umkm.format_pelatihan_umkm} />
+            </ChartCard>
+            <ChartCard title="Sudah Pakai Teknologi Digital?" testid="chart-digital">
+              <PieBlock data={data.umkm.sudah_digital} />
             </ChartCard>
             <ChartCard title="Sebaran Kabupaten/Kota UMKM" testid="chart-kabupaten-umkm">
               <BarBlock data={data.umkm.kabupaten} color="#2E86AB" />
-            </ChartCard>
-            <ChartCard title="Jumlah Karyawan" testid="chart-karyawan">
-              <BarBlock data={data.umkm.jumlah_karyawan} color="#8E44AD" />
             </ChartCard>
             <ChartCard title="Lama Usaha Berjalan" testid="chart-lama">
               <PieBlock data={data.umkm.lama_usaha} />
