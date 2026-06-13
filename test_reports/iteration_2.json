@@ -1,0 +1,39 @@
+{
+  "summary": "End-to-end testing of SURAI-NTT auth layer. Verified public routes are open, admin routes are guarded (401 without auth, 2xx with Bearer token / cookie), auth/me + logout flows correct, and frontend protected route behaves as expected (cookie-based access to /admin, logout clears session). All 19 backend pytest cases passed; all 6 frontend Playwright flows passed.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "All public pages", "issues": ["AuthProvider calls GET /api/auth/me on every page load even for public visitors, producing a 401 in the browser console (expected unauth response, but adds noise). Consider silencing the console error for the unauthenticated case or only calling /auth/me when a session_token cookie exists. Non-blocking."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_surai_auth_api.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Optional: silence /api/auth/me 401 console noise on public pages (axios interceptor or skip when no session cookie/localStorage hint)."
+  ],
+  "critical_code_review_comments": [
+    "server.py is 751 lines and combines auth, questions, responses, analytics, recommendations and PDF generation. Recommend splitting into routers (auth_router, survey_router, analytics_router) and a separate pdf service to improve maintainability.",
+    "delete_cookie in /api/auth/logout uses kwargs samesite='none' and secure=True (good for cross-site cookie removal in Emergent preview). Verified that subsequent /auth/me returns 401 after logout - flow works.",
+    "session_token cookie is httpOnly+secure+SameSite=None which is correct for cross-site iframe/preview. CORS uses allow_credentials=True with allow_origins='*' split by ',' — note FastAPI/Starlette will silently disallow credentials when origin is '*'. Frontend currently uses Authorization header path implicitly (or same-origin cookie). For production a specific origin should be configured in CORS_ORIGINS.",
+    "_strip_id helper exists but is unused — all queries already pass {'_id': 0} projections which is the correct pattern. Safe to remove the helper to reduce dead code.",
+    "ADMIN_EMAILS allowlist properly enforced in /auth/session role assignment.",
+    "Question/Response models exclude _id correctly via projections; no ObjectId leakage observed."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_surai_auth_api.py (NEW)"
+  ],
+  "success_rate": {"backend": "100% (19/19)", "frontend": "100% (6/6 flows)"},
+  "test_credentials": "Mock admin session token: test_admin_session_token_123 (user_id=test-admin, email=admin@surai-ntt.id, role=admin). Re-seeded in MongoDB after the logout test consumed it. Re-seed snippet available in /app/memory/test_credentials.md.",
+  "seed_data_creation": "No new seed data created. Test cases that needed CRUD used TEST_ prefixes and cleaned up after themselves. Re-seeded the mock admin session after the logout test deleted it.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Auth layer is working end-to-end. Mock session token is currently re-seeded. The logout backend test creates and consumes its own temporary token (TEST_temp_logout_token_xyz) so it doesn't touch the main mock session. If a frontend logout test is re-run, remember to re-seed the main session token via the snippet in /app/memory/test_credentials.md. Frontend Playwright tests must set the session_token cookie via context.add_cookies with httpOnly=True, secure=True, sameSite='None'. Backend uses Bearer token in Authorization header for tests. Public URL: https://surai-login-portal.preview.emergentagent.com.",
+  "rca of the issue": "No bugs found. Auth integration is correct: backend accepts both Cookie (session_token) and Authorization: Bearer tokens; require_admin dependency returns 401 (no user) / 403 (non-admin); frontend AuthProvider/ProtectedRoute correctly gate /admin and redirect to /login when unauthenticated."
+}

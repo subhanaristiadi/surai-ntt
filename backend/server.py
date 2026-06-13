@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Query
+from fastapi import FastAPI, APIRouter, HTTPException, Query, Depends, Request, Response, Cookie
 from fastapi.responses import StreamingResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -8,10 +8,11 @@ import io
 import csv
 import logging
 import uuid
+import httpx
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional, Dict, Any, Literal
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 from seed_data import DEFAULT_QUESTIONS_UMUM, DEFAULT_QUESTIONS_UMKM
 
@@ -21,6 +22,8 @@ load_dotenv(ROOT_DIR / ".env")
 mongo_url = os.environ["MONGO_URL"]
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ["DB_NAME"]]
+
+ADMIN_EMAILS = {e.strip().lower() for e in os.environ.get("ADMIN_EMAILS", "").split(",") if e.strip()}
 
 app = FastAPI(title="SURAI-NTT API")
 api_router = APIRouter(prefix="/api")
@@ -84,10 +87,61 @@ class SurveyResponseCreate(BaseModel):
     answers: Dict[str, Any]
 
 
+# ------------------------ AUTH MODELS ------------------------
+class User(BaseModel):
+    user_id: str
+    email: str
+    name: str
+    picture: Optional[str] = ""
+    role: str = "user"  # "admin" or "user"
+
+
 # ------------------------ HELPERS ------------------------
 def _strip_id(doc: dict) -> dict:
     doc.pop("_id", None)
     return doc
+
+
+def _is_admin_email(email: str) -> bool:
+    if not ADMIN_EMAILS:
+        return False
+    return (email or "").lower() in ADMIN_EMAILS
+
+
+async def get_current_user(
+    request: Request,
+    session_token: Optional[str] = Cookie(default=None),
+) -> Optional[User]:
+    """Read session_token from cookie OR Authorization: Bearer header."""
+    token = session_token
+    if not token:
+        auth = request.headers.get("Authorization") or request.headers.get("authorization")
+        if auth and auth.lower().startswith("bearer "):
+            token = auth.split(None, 1)[1].strip()
+    if not token:
+        return None
+    sess = await db.user_sessions.find_one({"session_token": token}, {"_id": 0})
+    if not sess:
+        return None
+    expires_at = sess.get("expires_at")
+    if isinstance(expires_at, str):
+        expires_at = datetime.fromisoformat(expires_at)
+    if expires_at and expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if expires_at and expires_at < datetime.now(timezone.utc):
+        return None
+    user_doc = await db.users.find_one({"user_id": sess["user_id"]}, {"_id": 0})
+    if not user_doc:
+        return None
+    return User(**{k: user_doc.get(k) for k in ["user_id", "email", "name", "picture", "role"]})
+
+
+async def require_admin(user: Optional[User] = Depends(get_current_user)) -> User:
+    if not user:
+        raise HTTPException(status_code=401, detail="Tidak terautentikasi")
+    if user.role != "admin":
+        raise HTTPException(status_code=403, detail="Akses ditolak — bukan admin")
+    return user
 
 
 async def _seed_questions_if_empty():
@@ -110,6 +164,110 @@ async def root():
     return {"message": "SURAI-NTT API aktif", "version": "1.0.0"}
 
 
+# ---- Auth ----
+class SessionExchange(BaseModel):
+    session_id: str
+
+
+@api_router.post("/auth/session")
+async def auth_session(payload: SessionExchange, response: Response):
+    """Exchange session_id from Emergent Auth for our session_token cookie."""
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as client_:
+            r = await client_.get(
+                "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data",
+                headers={"X-Session-ID": payload.session_id},
+            )
+        if r.status_code != 200:
+            raise HTTPException(401, "session_id tidak valid atau kedaluwarsa")
+        data = r.json()
+    except httpx.HTTPError as e:
+        logger.exception("Auth exchange error")
+        raise HTTPException(502, f"Gagal menghubungi auth server: {e}")
+
+    email = (data.get("email") or "").strip()
+    if not email:
+        raise HTTPException(400, "Email tidak ditemukan dari provider")
+
+    # Upsert user
+    existing = await db.users.find_one({"email": email}, {"_id": 0})
+    role = "admin" if _is_admin_email(email) else "user"
+    if existing:
+        user_id = existing["user_id"]
+        await db.users.update_one(
+            {"user_id": user_id},
+            {"$set": {
+                "name": data.get("name", existing.get("name", "")),
+                "picture": data.get("picture", existing.get("picture", "")),
+                "role": role,
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+            }},
+        )
+    else:
+        user_id = f"user_{uuid.uuid4().hex[:12]}"
+        await db.users.insert_one({
+            "user_id": user_id,
+            "email": email,
+            "name": data.get("name", ""),
+            "picture": data.get("picture", ""),
+            "role": role,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        })
+
+    session_token = data.get("session_token") or uuid.uuid4().hex
+    expires_at = datetime.now(timezone.utc) + timedelta(days=7)
+    await db.user_sessions.insert_one({
+        "user_id": user_id,
+        "session_token": session_token,
+        "expires_at": expires_at.isoformat(),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    })
+
+    # Set httpOnly cookie (cross-site, secure, none for emergent preview)
+    response.set_cookie(
+        key="session_token",
+        value=session_token,
+        httponly=True,
+        secure=True,
+        samesite="none",
+        path="/",
+        max_age=7 * 24 * 3600,
+    )
+
+    return {
+        "user_id": user_id,
+        "email": email,
+        "name": data.get("name", ""),
+        "picture": data.get("picture", ""),
+        "role": role,
+        "session_token": session_token,
+    }
+
+
+@api_router.get("/auth/me")
+async def auth_me(user: Optional[User] = Depends(get_current_user)):
+    if not user:
+        raise HTTPException(401, "Tidak terautentikasi")
+    return user.model_dump()
+
+
+@api_router.post("/auth/logout")
+async def auth_logout(
+    response: Response,
+    request: Request,
+    session_token: Optional[str] = Cookie(default=None),
+):
+    token = session_token
+    if not token:
+        auth = request.headers.get("Authorization") or ""
+        if auth.lower().startswith("bearer "):
+            token = auth.split(None, 1)[1].strip()
+    if token:
+        await db.user_sessions.delete_one({"session_token": token})
+    response.delete_cookie("session_token", path="/", samesite="none", secure=True)
+    return {"success": True}
+
+
 # ---- Questions ----
 @api_router.get("/questions", response_model=List[Question])
 async def list_questions(survey_type: Optional[SurveyType] = None):
@@ -120,14 +278,14 @@ async def list_questions(survey_type: Optional[SurveyType] = None):
 
 
 @api_router.post("/questions", response_model=Question)
-async def create_question(payload: QuestionCreate):
+async def create_question(payload: QuestionCreate, _admin: User = Depends(require_admin)):
     q = Question(**payload.model_dump())
     await db.questions.insert_one(q.model_dump())
     return q
 
 
 @api_router.put("/questions/{question_id}", response_model=Question)
-async def update_question(question_id: str, payload: QuestionUpdate):
+async def update_question(question_id: str, payload: QuestionUpdate, _admin: User = Depends(require_admin)):
     update_data = {k: v for k, v in payload.model_dump().items() if v is not None}
     if not update_data:
         raise HTTPException(400, "Tidak ada field yang diubah")
@@ -139,7 +297,7 @@ async def update_question(question_id: str, payload: QuestionUpdate):
 
 
 @api_router.delete("/questions/{question_id}")
-async def delete_question(question_id: str):
+async def delete_question(question_id: str, _admin: User = Depends(require_admin)):
     result = await db.questions.delete_one({"id": question_id})
     if result.deleted_count == 0:
         raise HTTPException(404, "Pertanyaan tidak ditemukan")
@@ -147,7 +305,7 @@ async def delete_question(question_id: str):
 
 
 @api_router.post("/questions/reseed")
-async def reseed_questions():
+async def reseed_questions(_admin: User = Depends(require_admin)):
     """Hapus semua pertanyaan dan seed ulang dari default."""
     await db.questions.delete_many({})
     await _seed_questions_if_empty()
@@ -166,7 +324,11 @@ async def submit_response(payload: SurveyResponseCreate):
 
 
 @api_router.get("/responses")
-async def list_responses(survey_type: Optional[SurveyType] = None, limit: int = Query(500, le=2000)):
+async def list_responses(
+    survey_type: Optional[SurveyType] = None,
+    limit: int = Query(500, le=2000),
+    _admin: User = Depends(require_admin),
+):
     query = {"survey_type": survey_type} if survey_type else {}
     cursor = db.responses.find(query, {"_id": 0}).sort("created_at", -1).limit(limit)
     items = await cursor.to_list(length=limit)
@@ -174,7 +336,7 @@ async def list_responses(survey_type: Optional[SurveyType] = None, limit: int = 
 
 
 @api_router.delete("/responses/{response_id}")
-async def delete_response(response_id: str):
+async def delete_response(response_id: str, _admin: User = Depends(require_admin)):
     result = await db.responses.delete_one({"id": response_id})
     if result.deleted_count == 0:
         raise HTTPException(404, "Respons tidak ditemukan")
@@ -182,7 +344,7 @@ async def delete_response(response_id: str):
 
 
 @api_router.get("/responses/export")
-async def export_csv(survey_type: SurveyType):
+async def export_csv(survey_type: SurveyType, _admin: User = Depends(require_admin)):
     """Export survey responses as CSV."""
     questions = await db.questions.find(
         {"survey_type": survey_type}, {"_id": 0}

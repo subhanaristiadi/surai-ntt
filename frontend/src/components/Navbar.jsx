@@ -1,18 +1,25 @@
-import { Link, NavLink } from "react-router-dom";
-import { Menu, X } from "lucide-react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { LogIn, LogOut, Menu, ShieldCheck, X } from "lucide-react";
 import { useState } from "react";
+import { useAuth } from "../contexts/AuthContext";
 
-const links = [
+const publicLinks = [
   { to: "/", label: "Beranda" },
   { to: "/survei/umum", label: "Survei Umum" },
   { to: "/survei/umkm", label: "Survei UMKM" },
   { to: "/dashboard", label: "Dashboard" },
   { to: "/tentang", label: "Tentang" },
-  { to: "/admin", label: "Admin" },
 ];
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/");
+  };
 
   return (
     <header
@@ -33,7 +40,7 @@ export default function Navbar() {
         </Link>
 
         <nav className="hidden md:flex items-center gap-1">
-          {links.map((l) => (
+          {publicLinks.map((l) => (
             <NavLink
               key={l.to}
               to={l.to}
@@ -50,6 +57,47 @@ export default function Navbar() {
               {l.label}
             </NavLink>
           ))}
+
+          {user?.role === "admin" && (
+            <NavLink
+              to="/admin"
+              data-testid="nav-link-admin"
+              className={({ isActive }) =>
+                `px-3 py-2 rounded-md text-sm transition-colors inline-flex items-center gap-1.5 ${
+                  isActive
+                    ? "text-secondary font-semibold bg-secondary/10"
+                    : "text-secondary/80 hover:text-secondary hover:bg-secondary/10"
+                }`
+              }
+            >
+              <ShieldCheck size={14} /> Admin
+            </NavLink>
+          )}
+
+          <div className="ml-2 pl-3 border-l border-border flex items-center gap-2">
+            {user ? (
+              <>
+                <span className="text-xs text-muted-foreground hidden lg:inline" data-testid="nav-user-email">
+                  {user.email}
+                </span>
+                <button
+                  onClick={handleLogout}
+                  data-testid="nav-logout-btn"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-md text-foreground/70 hover:text-destructive hover:bg-destructive/5 transition-colors"
+                >
+                  <LogOut size={14} /> Keluar
+                </button>
+              </>
+            ) : (
+              <NavLink
+                to="/login"
+                data-testid="nav-login-btn"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-md text-foreground/70 hover:text-primary hover:bg-primary/5 transition-colors"
+              >
+                <LogIn size={14} /> Login Admin
+              </NavLink>
+            )}
+          </div>
         </nav>
 
         <button
@@ -65,7 +113,7 @@ export default function Navbar() {
       {open && (
         <div className="md:hidden border-t border-border bg-white" data-testid="nav-mobile-menu">
           <div className="px-4 py-2 flex flex-col">
-            {links.map((l) => (
+            {publicLinks.map((l) => (
               <NavLink
                 key={l.to}
                 to={l.to}
@@ -81,6 +129,34 @@ export default function Navbar() {
                 {l.label}
               </NavLink>
             ))}
+            {user?.role === "admin" && (
+              <NavLink
+                to="/admin"
+                onClick={() => setOpen(false)}
+                data-testid="nav-mobile-link-admin"
+                className="px-3 py-3 rounded-md text-sm text-secondary font-semibold"
+              >
+                Admin
+              </NavLink>
+            )}
+            {user ? (
+              <button
+                onClick={() => { setOpen(false); handleLogout(); }}
+                data-testid="nav-mobile-logout-btn"
+                className="text-left px-3 py-3 rounded-md text-sm text-destructive"
+              >
+                Keluar ({user.email})
+              </button>
+            ) : (
+              <NavLink
+                to="/login"
+                onClick={() => setOpen(false)}
+                data-testid="nav-mobile-login-btn"
+                className="px-3 py-3 rounded-md text-sm text-primary font-semibold"
+              >
+                Login Admin
+              </NavLink>
+            )}
           </div>
         </div>
       )}

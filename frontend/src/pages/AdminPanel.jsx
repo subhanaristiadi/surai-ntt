@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Download, Loader2, Pencil, Plus, RefreshCw, Trash2, X } from "lucide-react";
+import { Download, Loader2, LogOut, Pencil, Plus, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
@@ -29,7 +30,6 @@ import {
   DialogFooter,
 } from "../components/ui/dialog";
 import {
-  api,
   API,
   createQuestion,
   deleteQuestion,
@@ -40,29 +40,40 @@ import {
   reseedQuestions,
   updateQuestion,
 } from "../lib/api";
+import { useAuth } from "../contexts/AuthContext";
 
 const INPUT_TYPES = ["text", "textarea", "radio", "checkbox", "select", "number"];
 
 export default function AdminPanel() {
   const [tab, setTab] = useState("pertanyaan");
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/");
+  };
 
   return (
     <div className="py-12" data-testid="admin-page">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <div className="text-xs uppercase tracking-[0.2em] text-secondary font-semibold">
-              Admin Panel
+            <div className="text-xs uppercase tracking-[0.2em] text-secondary font-semibold inline-flex items-center gap-1.5">
+              <ShieldCheck size={14} /> Admin Panel
             </div>
             <h1 className="font-display font-bold text-3xl sm:text-4xl mt-2 tracking-tight">
               Kelola SURAI-NTT
             </h1>
             <p className="text-muted-foreground mt-2 text-sm">
-              CRUD pertanyaan survei, lihat & ekspor respons. Akses publik tanpa login (sesuai
-              permintaan).
+              Masuk sebagai{" "}
+              <span className="font-semibold text-foreground" data-testid="admin-current-email">
+                {user?.email}
+              </span>
+              . CRUD pertanyaan survei, lihat & ekspor respons.
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap">
             <Button variant="outline" asChild data-testid="download-policy-brief-admin">
               <a href={`${API}/policy-brief/pdf`} target="_blank" rel="noreferrer">
                 <Download size={16} className="mr-1.5" /> Policy Brief PDF
@@ -77,6 +88,14 @@ export default function AdminPanel() {
               <a href={exportCsvUrl("umkm")} target="_blank" rel="noreferrer">
                 <Download size={16} className="mr-1.5" /> Export CSV UMKM
               </a>
+            </Button>
+            <Button
+              variant="ghost"
+              className="text-destructive hover:text-destructive"
+              onClick={handleLogout}
+              data-testid="admin-logout-btn"
+            >
+              <LogOut size={16} className="mr-1.5" /> Keluar
             </Button>
           </div>
         </div>

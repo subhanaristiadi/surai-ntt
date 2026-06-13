@@ -6,7 +6,24 @@ export const API = `${BACKEND_URL}/api`;
 export const api = axios.create({
   baseURL: API,
   headers: { "Content-Type": "application/json" },
+  withCredentials: true,
 });
+
+// ---- Auth ----
+export const exchangeSession = async (session_id) => {
+  const { data } = await api.post(`/auth/session`, { session_id });
+  return data;
+};
+
+export const fetchMe = async () => {
+  const { data } = await api.get(`/auth/me`);
+  return data;
+};
+
+export const logout = async () => {
+  const { data } = await api.post(`/auth/logout`);
+  return data;
+};
 
 export const fetchQuestions = async (survey_type) => {
   const { data } = await api.get(`/questions`, { params: { survey_type } });
