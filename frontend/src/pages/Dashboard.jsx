@@ -15,6 +15,7 @@ import {
 import { Users, Building2, BarChart3, Loader2, TrendingUp } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
 import { fetchAnalytics } from "../lib/api";
+import Recommendations from "../components/Recommendations";
 
 const COLORS = ["#0F4C81", "#C84B31", "#2E86AB", "#F18F01", "#5B8A72", "#8E44AD", "#3DBDB5", "#E76F51"];
 
@@ -208,6 +209,8 @@ export default function Dashboard() {
             Semakin banyak responden, semakin akurat rekomendasi yang dapat dihasilkan.
           </div>
         </div>
+
+        <Recommendations />
       </div>
     </div>
   );

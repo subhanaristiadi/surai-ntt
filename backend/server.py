@@ -229,6 +229,139 @@ def _count_field(responses: List[dict], key: str) -> Dict[str, int]:
     return counts
 
 
+# Mapping topik survei → modul pelatihan terstruktur
+MODULE_CATALOG = {
+    "AI Dasar untuk Pemula": {
+        "durasi": "16 JP (2 hari)", "target": "Pemula, semua kalangan", "level": "Pemula",
+        "format": "Tatap muka / Hybrid", "deliverable": "Sertifikat dasar literasi AI",
+        "kurikulum": ["Konsep & sejarah AI", "Demo ChatGPT/Gemini/Copilot", "Etika penggunaan AI", "Studi kasus harian"]},
+    "Prompt Engineering": {
+        "durasi": "24 JP (3 hari)", "target": "Pengguna AI menengah", "level": "Menengah",
+        "format": "Hybrid", "deliverable": "Portofolio 10+ prompt produktif",
+        "kurikulum": ["Anatomi prompt", "Few-shot & chain-of-thought", "Prompt untuk konten, riset, kode", "Evaluasi output"]},
+    "AI untuk UMKM & Bisnis": {
+        "durasi": "32 JP (4 hari)", "target": "Pelaku UMKM NTT", "level": "Praktis",
+        "format": "Tatap muka di sentra UMKM", "deliverable": "Aksi nyata: konten medsos, chatbot WA",
+        "kurikulum": ["AI untuk marketing", "Canva AI & konten visual", "Chatbot WhatsApp/Meta AI", "Analisis penjualan sederhana"]},
+    "AI untuk Marketing & Copywriting": {
+        "durasi": "16 JP (2 hari)", "target": "Pemasar UMKM, content creator", "level": "Praktis",
+        "format": "Tatap muka", "deliverable": "30 hari kalender konten",
+        "kurikulum": ["Copywriting AI", "Hashtag & SEO dasar", "A/B testing caption", "Storytelling produk lokal"]},
+    "AI untuk Desain Konten Visual": {
+        "durasi": "16 JP (2 hari)", "target": "UMKM, content creator", "level": "Praktis",
+        "format": "Tatap muka", "deliverable": "10 desain feed + 5 video pendek",
+        "kurikulum": ["Canva Magic Studio", "Midjourney/DALL·E dasar", "Branding visual NTT", "Konsistensi feed"]},
+    "Chatbot & Customer Service AI": {
+        "durasi": "20 JP (2.5 hari)", "target": "UMKM dengan layanan pelanggan", "level": "Menengah",
+        "format": "Hybrid", "deliverable": "1 chatbot WA aktif",
+        "kurikulum": ["Meta AI for Business", "Template balasan otomatis", "FAQ pintar", "Eskalasi ke manusia"]},
+    "AI untuk Analisis Penjualan": {
+        "durasi": "16 JP (2 hari)", "target": "Pemilik UMKM", "level": "Menengah",
+        "format": "Hybrid", "deliverable": "Dashboard penjualan sederhana",
+        "kurikulum": ["Spreadsheet + AI", "Pola pembelian", "Forecasting dasar", "Rekomendasi stok"]},
+    "AI untuk Akuntansi & Keuangan": {
+        "durasi": "20 JP", "target": "UMKM, bendahara", "level": "Menengah",
+        "format": "Tatap muka", "deliverable": "Pembukuan otomatis 1 bulan",
+        "kurikulum": ["Pencatatan AI-assisted", "Laporan laba-rugi", "Cash flow", "Pajak UMKM dasar"]},
+    "AI untuk Pendidikan": {
+        "durasi": "24 JP (3 hari)", "target": "Guru, dosen, instruktur", "level": "Menengah",
+        "format": "Hybrid", "deliverable": "RPP & soal AI-assisted",
+        "kurikulum": ["Lesson plan generator", "Soal HOTS otomatis", "Plagiarisme & integritas", "AI dalam asesmen"]},
+    "Etika & Keamanan AI": {
+        "durasi": "8 JP (1 hari)", "target": "Semua kalangan", "level": "Pemula",
+        "format": "Tatap muka / Webinar", "deliverable": "Pemahaman tata kelola AI",
+        "kurikulum": ["Bias & halusinasi", "Privasi data", "Hak cipta konten AI", "UU PDP"]},
+    "AI untuk Konten Kreatif": {
+        "durasi": "20 JP", "target": "Content creator, seniman", "level": "Praktis",
+        "format": "Tatap muka", "deliverable": "1 portofolio konten kreatif",
+        "kurikulum": ["Image generation", "Video AI", "Musik AI", "Storyboard otomatis"]},
+    "Data Analytics dengan AI": {
+        "durasi": "32 JP (4 hari)", "target": "ASN, analis", "level": "Lanjutan",
+        "format": "Tatap muka", "deliverable": "1 mini-dashboard data",
+        "kurikulum": ["Excel + AI", "Code interpreter", "Visualisasi", "Insight otomatis"]},
+    "AI untuk Pertanian/Perikanan": {
+        "durasi": "24 JP", "target": "Petani, nelayan, penyuluh NTT", "level": "Praktis",
+        "format": "Tatap muka di sentra", "deliverable": "Aksi: cek cuaca + rekomendasi tanam",
+        "kurikulum": ["AI prakiraan cuaca", "Identifikasi hama via foto", "Harga pasar real-time", "Pencatatan hasil panen"]},
+    "Prompt Engineering Praktis": {
+        "durasi": "16 JP", "target": "UMKM, profesional", "level": "Praktis",
+        "format": "Tatap muka", "deliverable": "Library prompt bisnis",
+        "kurikulum": ["Prompt untuk caption", "Prompt riset pelanggan", "Prompt operasional", "Prompt evaluasi"]},
+}
+
+
+@api_router.get("/recommendations")
+async def get_recommendations():
+    """Generate rekomendasi program pelatihan AI berbasis statistik agregat survei."""
+    umum = await db.responses.find({"survey_type": "umum"}, {"_id": 0}).to_list(length=10000)
+    umkm = await db.responses.find({"survey_type": "umkm"}, {"_id": 0}).to_list(length=10000)
+    total = len(umum) + len(umkm)
+
+    topics_umum = _count_field(umum, "topik_prioritas")
+    topics_umkm = _count_field(umkm, "topik_pelatihan_umkm")
+    hambatan_umum = _count_field(umum, "hambatan")
+    hambatan_umkm = _count_field(umkm, "hambatan_umkm")
+    metode = _count_field(umum, "metode_belajar")
+    anggaran = _count_field(umkm, "anggaran")
+    profesi = _count_field(umum, "profesi")
+
+    # Gabungkan topik dengan bobot (umum 1x, umkm 1.2x untuk prioritaskan kebutuhan bisnis)
+    combined: Dict[str, float] = {}
+    for k, v in topics_umum.items():
+        combined[k] = combined.get(k, 0) + v
+    for k, v in topics_umkm.items():
+        combined[k] = combined.get(k, 0) + v * 1.2
+
+    ranked = sorted(combined.items(), key=lambda x: -x[1])[:6]
+    total_score = sum(v for _, v in ranked) or 1
+
+    programs = []
+    for idx, (topic, score) in enumerate(ranked):
+        catalog = MODULE_CATALOG.get(topic, {
+            "durasi": "16 JP", "target": "Umum", "level": "Pemula",
+            "format": "Tatap muka", "deliverable": "Sertifikat",
+            "kurikulum": ["Konsep dasar", "Praktik", "Studi kasus", "Evaluasi"]})
+        programs.append({
+            "rank": idx + 1,
+            "topik": topic,
+            "skor": round(score, 1),
+            "persentase": round((score / total_score) * 100, 1),
+            "prioritas": "Tinggi" if idx < 2 else ("Sedang" if idx < 4 else "Reguler"),
+            **catalog,
+        })
+
+    # Insight hambatan utama
+    top_hambatan = sorted(
+        {**hambatan_umum, **{k: hambatan_umkm.get(k, 0) + v for k, v in hambatan_umum.items()}}.items(),
+        key=lambda x: -x[1])[:3]
+    top_metode = sorted(metode.items(), key=lambda x: -x[1])[:1]
+    top_anggaran = sorted(anggaran.items(), key=lambda x: -x[1])[:1]
+
+    insights = []
+    if top_hambatan:
+        insights.append(f"Hambatan dominan: {', '.join(h[0] for h in top_hambatan)} → desain pelatihan harus murah/gratis, akses materi offline, dan bahasa Indonesia penuh.")
+    if top_metode:
+        insights.append(f"Mayoritas responden menyukai metode '{top_metode[0][0]}' → utamakan format ini di angkatan awal.")
+    if top_anggaran:
+        insights.append(f"Anggaran UMKM dominan: '{top_anggaran[0][0]}' → siapkan skema subsidi/gratis untuk pelaku UMKM mikro.")
+    if profesi:
+        top_profesi = sorted(profesi.items(), key=lambda x: -x[1])[:2]
+        insights.append(f"Profesi terbanyak: {', '.join(p[0] for p in top_profesi)} → target sasaran pelatihan tahap pertama.")
+
+    return {
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "total_responden": total,
+        "ready": total >= 5,  # butuh minimal 5 responden agar bermakna
+        "programs": programs,
+        "insights": insights,
+        "ringkasan": {
+            "hambatan_utama": [{"name": k, "value": v} for k, v in top_hambatan],
+            "metode_disukai": [{"name": k, "value": v} for k, v in metode.items()],
+            "anggaran_umkm": [{"name": k, "value": v} for k, v in anggaran.items()],
+        }
+    }
+
+
 @api_router.get("/analytics")
 async def analytics():
     umum = await db.responses.find({"survey_type": "umum"}, {"_id": 0}).to_list(length=10000)

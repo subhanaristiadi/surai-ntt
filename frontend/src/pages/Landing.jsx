@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, BarChart3, Brain, ClipboardList, Compass, Sparkles, Users } from "lucide-react";
+import { ArrowRight, BarChart3, Brain, Compass, Sparkles, Users } from "lucide-react";
 import { Button } from "../components/ui/button";
 
 const HERO_IMG =
@@ -55,11 +55,6 @@ export default function Landing() {
                   Isi Survei UMKM/Industri <ArrowRight className="ml-1" size={18} />
                 </Link>
               </Button>
-            </div>
-            <div className="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-sm text-white/80">
-              <div className="flex items-center gap-2"><Users size={16} /> Target 200–300 responden umum</div>
-              <div className="flex items-center gap-2"><ClipboardList size={16} /> 30–50 pelaku UMKM</div>
-              <div className="flex items-center gap-2"><Compass size={16} /> 22 Kabupaten/Kota di NTT</div>
             </div>
           </div>
         </div>

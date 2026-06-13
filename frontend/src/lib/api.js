@@ -23,6 +23,11 @@ export const fetchAnalytics = async () => {
   return data;
 };
 
+export const fetchRecommendations = async () => {
+  const { data } = await api.get(`/recommendations`);
+  return data;
+};
+
 export const fetchResponses = async (survey_type) => {
   const params = survey_type ? { survey_type } : {};
   const { data } = await api.get(`/responses`, { params });
