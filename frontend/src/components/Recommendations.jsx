@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Loader2, Lightbulb, Clock, Target as TargetIcon, BookOpen, ChevronDown, ChevronUp, Sparkles } from "lucide-react";
-import { fetchRecommendations } from "../lib/api";
+import { Loader2, Lightbulb, Clock, Target as TargetIcon, BookOpen, ChevronDown, ChevronUp, Sparkles, FileDown } from "lucide-react";
+import { fetchRecommendations, API } from "../lib/api";
 
 const PRIORITAS_STYLE = {
   Tinggi: "bg-secondary text-secondary-foreground",
@@ -45,6 +45,15 @@ export default function Recommendations() {
             Dihitung otomatis dari respons survei (topik prioritas, hambatan, metode disukai,
             anggaran UMKM). Diperbarui setiap kali ada respons baru.
           </p>
+          <a
+            href={`${API}/policy-brief/pdf`}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
+            data-testid="download-policy-brief-btn"
+          >
+            <FileDown size={16} /> Unduh Policy Brief PDF
+          </a>
         </div>
       </div>
 

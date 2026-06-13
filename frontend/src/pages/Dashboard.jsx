@@ -159,9 +159,6 @@ export default function Dashboard() {
             <ChartCard title="Format Pelatihan Disukai" testid="chart-format">
               <PieBlock data={data.umum.format_pelatihan} />
             </ChartCard>
-            <ChartCard title="Waktu Pelatihan yang Sesuai" testid="chart-waktu">
-              <PieBlock data={data.umum.waktu_pelatihan} />
-            </ChartCard>
             <ChartCard title="Pekerjaan / Status Responden" testid="chart-pekerjaan">
               <BarBlock data={data.umum.pekerjaan} color="#8E44AD" />
             </ChartCard>

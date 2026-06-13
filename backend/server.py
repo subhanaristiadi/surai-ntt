@@ -346,6 +346,144 @@ async def get_recommendations():
     }
 
 
+@api_router.get("/policy-brief/pdf")
+async def policy_brief_pdf():
+    """Generate Policy Brief PDF untuk pimpinan UPTD Latihan Kerja Provinsi NTT."""
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib.units import cm
+    from reportlab.lib import colors
+    from reportlab.platypus import (
+        SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak
+    )
+
+    rec = await get_recommendations()
+    anal = await analytics()
+
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=A4,
+                            leftMargin=2*cm, rightMargin=2*cm,
+                            topMargin=2*cm, bottomMargin=2*cm)
+    styles = getSampleStyleSheet()
+    PRIMARY = colors.HexColor("#0F4C81")
+    SECONDARY = colors.HexColor("#C84B31")
+
+    h1 = ParagraphStyle("h1", parent=styles["Title"], textColor=PRIMARY, fontSize=20, spaceAfter=6)
+    h2 = ParagraphStyle("h2", parent=styles["Heading2"], textColor=PRIMARY, fontSize=13, spaceBefore=14, spaceAfter=6)
+    h3 = ParagraphStyle("h3", parent=styles["Heading3"], textColor=SECONDARY, fontSize=11, spaceBefore=8, spaceAfter=4)
+    body = ParagraphStyle("body", parent=styles["BodyText"], fontSize=10, leading=14)
+    small = ParagraphStyle("small", parent=styles["BodyText"], fontSize=9, textColor=colors.grey)
+
+    story = []
+    story.append(Paragraph("POLICY BRIEF SURAI-NTT", h1))
+    story.append(Paragraph("Survei dan Analisis Kebutuhan Literasi Artificial Intelligence Masyarakat NTT", body))
+    story.append(Paragraph(
+        f"UPTD Latihan Kerja Provinsi Nusa Tenggara Timur &mdash; "
+        f"Diterbitkan: {datetime.now().strftime('%d %B %Y, %H:%M WITA')}", small))
+    story.append(Spacer(1, 12))
+
+    # Ringkasan Eksekutif
+    story.append(Paragraph("Ringkasan Eksekutif", h2))
+    total = rec["total_responden"]
+    summary_text = (
+        f"Dokumen ini merangkum temuan agregat dari <b>{total} responden</b> survei SURAI-NTT "
+        f"(masyarakat umum + pelaku UMKM) di Provinsi Nusa Tenggara Timur. Hasil survei menjadi "
+        f"dasar perencanaan program pelatihan literasi AI yang relevan, terjangkau, dan tepat sasaran "
+        f"di UPTD Latihan Kerja Provinsi NTT."
+    )
+    story.append(Paragraph(summary_text, body))
+
+    totals = anal["totals"]
+    t = Table(
+        [["Total Responden", "Masyarakat Umum", "UMKM/Industri"],
+         [str(totals["total"]), str(totals["umum"]), str(totals["umkm"])]],
+        colWidths=[5.5*cm, 5.5*cm, 5.5*cm])
+    t.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), PRIMARY),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+        ("FONTSIZE", (0, 0), (-1, 0), 9),
+        ("FONTSIZE", (0, 1), (-1, 1), 16),
+        ("FONTNAME", (0, 1), (-1, 1), "Helvetica-Bold"),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+        ("TOPPADDING", (0, 0), (-1, -1), 8),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#E5E7EB")),
+    ]))
+    story.append(Spacer(1, 8))
+    story.append(t)
+
+    # Temuan Kunci
+    story.append(Paragraph("Temuan Kunci", h2))
+    if rec["insights"]:
+        for s in rec["insights"]:
+            story.append(Paragraph(f"&bull; {s}", body))
+    else:
+        story.append(Paragraph("Data responden masih minim untuk memberikan temuan yang signifikan.", body))
+
+    # Rekomendasi Program
+    story.append(Paragraph("Rekomendasi Program Pelatihan AI", h2))
+    if not rec["ready"]:
+        story.append(Paragraph(
+            f"<i>Catatan: Total responden ({total}) masih di bawah ambang signifikansi (5). "
+            f"Rekomendasi di bawah ini akan menjadi lebih akurat seiring bertambahnya respons.</i>", small))
+        story.append(Spacer(1, 6))
+
+    for p in rec["programs"]:
+        story.append(Paragraph(
+            f"#{p['rank']} &mdash; {p['topik']} "
+            f"<font color='#C84B31'>[Prioritas {p['prioritas']}]</font>", h3))
+        info = Table(
+            [["Durasi", p["durasi"], "Target", p["target"]],
+             ["Format", p["format"], "Level", p["level"]]],
+            colWidths=[2.2*cm, 5.5*cm, 2.2*cm, 6.6*cm])
+        info.setStyle(TableStyle([
+            ("FONTSIZE", (0, 0), (-1, -1), 9),
+            ("TEXTCOLOR", (0, 0), (0, -1), colors.grey),
+            ("TEXTCOLOR", (2, 0), (2, -1), colors.grey),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+            ("TOPPADDING", (0, 0), (-1, -1), 4),
+            ("GRID", (0, 0), (-1, -1), 0.3, colors.HexColor("#E5E7EB")),
+        ]))
+        story.append(info)
+        story.append(Spacer(1, 4))
+        story.append(Paragraph(f"<b>Kurikulum inti:</b> {' | '.join(p['kurikulum'])}", body))
+        story.append(Paragraph(f"<b>Deliverable peserta:</b> {p['deliverable']}", body))
+        story.append(Paragraph(f"<i>Skor minat: {p['skor']} ({p['persentase']}% dari total)</i>", small))
+
+    # Rekomendasi Kebijakan
+    story.append(PageBreak())
+    story.append(Paragraph("Rekomendasi Kebijakan", h2))
+    policy_items = [
+        "Prioritaskan pelaksanaan program peringkat 1&ndash;2 (Prioritas Tinggi) pada Triwulan berikutnya.",
+        "Sediakan skema <b>subsidi/gratis</b> untuk pelaku UMKM mikro yang dominan menyatakan kendala biaya.",
+        "Gunakan format pelatihan yang paling diminati responden untuk memaksimalkan kehadiran.",
+        "Sediakan materi <b>bahasa Indonesia</b> dan dapat diakses <i>offline</i> untuk daerah dengan internet terbatas.",
+        "Lakukan sosialisasi melalui kanal pemerintah desa, komunitas UMKM, dan kampus untuk meningkatkan respons survei.",
+        "Bentuk <b>cohort pertama</b> dengan 25&ndash;30 peserta berdasarkan profesi terbanyak sebagai pilot program.",
+        "Evaluasi setiap angkatan dan publikasikan dashboard hasil secara terbuka di portal SURAI-NTT.",
+    ]
+    for item in policy_items:
+        story.append(Paragraph(f"&bull; {item}", body))
+
+    # Penutup
+    story.append(Paragraph("Penutup", h2))
+    story.append(Paragraph(
+        "Policy brief ini disusun otomatis dari hasil agregasi data Survei SURAI-NTT. Dokumen ini "
+        "bersifat hidup &mdash; akan terus diperbarui seiring bertambahnya respons. Untuk informasi "
+        "lebih lanjut, hubungi UPTD Latihan Kerja Provinsi Nusa Tenggara Timur.", body))
+    story.append(Spacer(1, 12))
+    story.append(Paragraph("&mdash; Subhan Aristiadi Rachman, S.T.P., Instruktur UPTD Latihan Kerja Provinsi NTT", small))
+
+    doc.build(story)
+    buf.seek(0)
+    filename = f"policy-brief-surai-ntt-{datetime.now().strftime('%Y%m%d')}.pdf"
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
 @api_router.get("/analytics")
 async def analytics():
     umum = await db.responses.find({"survey_type": "umum"}, {"_id": 0}).to_list(length=10000)
@@ -377,7 +515,6 @@ async def analytics():
             "hambatan": to_pairs(_count_field(umum, "hambatan")),
             "minat_pelatihan": to_pairs(_count_field(umum, "minat_pelatihan")),
             "format_pelatihan": to_pairs(_count_field(umum, "format_pelatihan")),
-            "waktu_pelatihan": to_pairs(_count_field(umum, "waktu_pelatihan")),
         },
         "umkm": {
             "sektor": to_pairs(_count_field(umkm, "sektor")),

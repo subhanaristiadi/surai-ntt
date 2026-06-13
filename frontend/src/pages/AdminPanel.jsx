@@ -30,6 +30,7 @@ import {
 } from "../components/ui/dialog";
 import {
   api,
+  API,
   createQuestion,
   deleteQuestion,
   deleteResponse,
@@ -62,6 +63,11 @@ export default function AdminPanel() {
             </p>
           </div>
           <div className="flex gap-2">
+            <Button variant="outline" asChild data-testid="download-policy-brief-admin">
+              <a href={`${API}/policy-brief/pdf`} target="_blank" rel="noreferrer">
+                <Download size={16} className="mr-1.5" /> Policy Brief PDF
+              </a>
+            </Button>
             <Button variant="outline" asChild data-testid="export-umum-btn">
               <a href={exportCsvUrl("umum")} target="_blank" rel="noreferrer">
                 <Download size={16} className="mr-1.5" /> Export CSV Umum

@@ -103,10 +103,6 @@ DEFAULT_QUESTIONS_UMUM = [
      "label": "Format pelatihan yang paling Anda sukai",
      "input_type": "radio", "required": True,
      "options": ["Daring penuh (Zoom / Google Meet)", "Luring / tatap muka", "Hybrid", "E-learning mandiri"]},
-    {"step": 4, "step_label": "Kebutuhan Literasi & Hambatan", "order": 5, "key": "waktu_pelatihan",
-     "label": "Waktu yang paling sesuai untuk mengikuti pelatihan",
-     "input_type": "radio", "required": True,
-     "options": ["Hari kerja pagi", "Hari kerja siang/sore", "Akhir pekan", "Fleksibel"]},
 
     # Step 5 — Saran (Bagian D)
     {"step": 5, "step_label": "Saran & Masukan", "order": 1, "key": "saran",
